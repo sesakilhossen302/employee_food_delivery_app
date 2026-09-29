@@ -9,6 +9,7 @@ import '../../../../Core/AppRoute/app_route.dart';
 import '../../../../Utils/AppColors/app_colors.dart';
 import '../../../../service/api_client.dart';
 import '../../../../service/api_url.dart';
+import '../../../../helper/shared_prefe/shared_prefe.dart';
 import '../../Profile/Controller/profile_controller.dart';
 import '../Home/Controller/employee_home_controller.dart';
 import '../Nav/Controller/employee_nav_controller.dart';
@@ -843,10 +844,15 @@ class _EmployeeCheckoutScreenState extends State<EmployeeCheckoutScreen> {
     });
 
     try {
+      final savedId = await SharePrefsHelper.getString('saved_user_id');
+      final savedEmail = await SharePrefsHelper.getString(SharedPreferenceValue.email);
+
       final orderPayload = {
         "customer": {
+          if (savedId.isNotEmpty) "id": savedId,
           "name": nameController.text.trim().isNotEmpty ? nameController.text.trim() : "Customer",
           "phone": phoneController.text.trim().isNotEmpty ? phoneController.text.trim() : "+1 (555) 123-4567",
+          if (savedEmail.isNotEmpty) "email": savedEmail,
           "address": isDelivery ? streetController.text.trim() : "QuickStop Gas Station, 1250 Highway Blvd",
           "instructions": instructionsController.text.trim(),
           "distanceKm": 2.5,

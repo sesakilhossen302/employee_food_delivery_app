@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:get/get.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../Core/AppRoute/app_route.dart';
 import '../../../../Utils/AppColors/app_colors.dart';
+import '../../../../service/auth_service.dart';
 import '../../Profile/Controller/profile_controller.dart';
 
 class EmployeeAccountScreen extends StatelessWidget {
@@ -380,10 +380,8 @@ class EmployeeAccountScreen extends StatelessWidget {
             ),
             ElevatedButton(
               onPressed: () async {
-                final prefs = await SharedPreferences.getInstance();
-                await prefs.clear();
                 Get.back();
-                Get.offAllNamed(AppRoute.signInScreen);
+                await AuthService.logout();
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFEF4444),

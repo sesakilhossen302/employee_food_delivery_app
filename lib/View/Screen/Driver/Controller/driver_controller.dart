@@ -175,6 +175,7 @@ class DriverController extends GetxController {
     // Fetch fresh real GPS location from device
     await updateDriverGpsLocation();
 
+    final savedDriverId = await SharePrefsHelper.getString('saved_user_id');
     final savedName = await SharePrefsHelper.getString('saved_user_name');
     final savedPhone = await SharePrefsHelper.getString('saved_user_phone');
     final currentDriverName = savedName.isNotEmpty ? savedName : 'Delivery Driver';
@@ -193,6 +194,7 @@ class DriverController extends GetxController {
         jsonEncode({
           'status': 'ready_for_driver',
           'assignedDriver': {
+            if (savedDriverId.isNotEmpty) 'id': savedDriverId,
             'name': currentDriverName,
             'phone': currentDriverPhone,
             'vehicle': 'Honda Civic (Plate: QST-991)',
@@ -217,6 +219,7 @@ class DriverController extends GetxController {
 
     final backendId = activeOrder.value!.backendId;
     if (backendId != null && backendId.isNotEmpty) {
+      final savedDriverId = await SharePrefsHelper.getString('saved_user_id');
       final savedName = await SharePrefsHelper.getString('saved_user_name');
       final savedPhone = await SharePrefsHelper.getString('saved_user_phone');
       final currentDriverName = savedName.isNotEmpty ? savedName : 'Delivery Driver';
@@ -227,6 +230,7 @@ class DriverController extends GetxController {
         jsonEncode({
           'status': 'out_for_delivery',
           'assignedDriver': {
+            if (savedDriverId.isNotEmpty) 'id': savedDriverId,
             'name': currentDriverName,
             'phone': currentDriverPhone,
             'vehicle': 'Honda Civic (Plate: QST-991)',

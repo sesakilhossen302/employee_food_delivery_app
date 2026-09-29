@@ -4,10 +4,10 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:get/get.dart';
 import '../../../../../Core/AppRoute/app_route.dart';
 import '../../../../../Utils/AppColors/app_colors.dart';
-import '../../../../../Utils/AppConst/app_const.dart';
 import '../../../../../helper/shared_prefe/shared_prefe.dart';
 import '../../../../../service/api_client.dart';
 import '../../../../../service/api_url.dart';
+import '../../../../../service/auth_service.dart';
 
 class OtpController extends GetxController {
   final TextEditingController pinController = TextEditingController();
@@ -114,11 +114,21 @@ class OtpController extends GetxController {
       });
 
       if (res.statusCode == 200 && res.body != null && res.body['success'] == true) {
-        final token = res.body['token']?.toString() ?? '';
-        if (token.isNotEmpty) {
-          await SharePrefsHelper.setString(AppConstants.bearerToken, token);
-          await SharePrefsHelper.setString(SharedPreferenceValue.token, token);
-        }
+        final token = res.body['token']?.toString() ?? res.body['data']?['token']?.toString() ?? '';
+        final user = res.body['data']?['user'] ?? res.body['user'] ?? {};
+        final id = user['_id']?.toString() ?? user['id']?.toString() ?? res.body['data']?['id']?.toString() ?? '';
+        final name = user['name']?.toString() ?? '';
+        final phone = user['phone']?.toString() ?? '';
+        final role = (user['role'] ?? userRole.value).toString();
+
+        await AuthService.saveUserSession(
+          token: token,
+          role: role,
+          email: userEmail.value,
+          id: id,
+          name: name,
+          phone: phone,
+        );
 
         Fluttertoast.showToast(
           msg: 'Email verified successfully as ${userRole.value}!',
@@ -126,8 +136,7 @@ class OtpController extends GetxController {
           textColor: Colors.white,
         );
 
-        final role = userRole.value.trim().toLowerCase();
-        if (role == 'driver') {
+        if (role.toLowerCase() == 'driver') {
           Get.offAllNamed(AppRoute.driverNavScreen);
         } else {
           Get.offAllNamed(AppRoute.employeeNavScreen);

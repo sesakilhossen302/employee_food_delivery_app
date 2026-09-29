@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:get/get.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../Core/AppRoute/app_route.dart';
 import '../../../../Utils/AppColors/app_colors.dart';
+import '../../../../service/auth_service.dart';
 import '../../Profile/Controller/profile_controller.dart';
 
 class DriverProfileScreen extends StatelessWidget {
@@ -125,9 +125,7 @@ class DriverProfileScreen extends StatelessWidget {
                 height: 50.h,
                 child: ElevatedButton.icon(
                   onPressed: () async {
-                    final prefs = await SharedPreferences.getInstance();
-                    await prefs.clear();
-                    Get.offAllNamed(AppRoute.signInScreen);
+                    await AuthService.logout();
                   },
                   icon: const Icon(Icons.logout_rounded, color: Colors.white),
                   label: Text('Sign Out', style: GoogleFonts.inter(fontSize: 14.sp, fontWeight: FontWeight.w700, color: Colors.white)),

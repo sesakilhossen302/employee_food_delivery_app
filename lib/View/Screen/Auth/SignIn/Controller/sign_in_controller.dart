@@ -3,10 +3,9 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:get/get.dart';
 import '../../../../../Core/AppRoute/app_route.dart';
 import '../../../../../Utils/AppColors/app_colors.dart';
-import '../../../../../Utils/AppConst/app_const.dart';
-import '../../../../../helper/shared_prefe/shared_prefe.dart';
 import '../../../../../service/api_client.dart';
 import '../../../../../service/api_url.dart';
+import '../../../../../service/auth_service.dart';
 
 class SignInController extends GetxController {
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
@@ -60,22 +59,21 @@ class SignInController extends GetxController {
       final response = await ApiClient.postData(ApiConstant.signIn, payload);
 
       if (response.statusCode == 200 && response.body != null && response.body['success'] == true) {
-        final token = response.body['token']?.toString() ?? '';
+        final token = response.body['token']?.toString() ?? response.body['data']?['token']?.toString() ?? '';
         final user = response.body['user'] ?? response.body['data']?['user'] ?? {};
         final role = (user['role'] ?? selectedRole.value).toString();
+        final id = user['_id']?.toString() ?? user['id']?.toString() ?? '';
+        final name = user['name']?.toString() ?? '';
+        final phone = user['phone']?.toString() ?? '';
 
-        if (token.isNotEmpty) {
-          await SharePrefsHelper.setString(AppConstants.bearerToken, token);
-          await SharePrefsHelper.setString(SharedPreferenceValue.token, token);
-        }
-        await SharePrefsHelper.setString(SharedPreferenceValue.email, email);
-        await SharePrefsHelper.setString(SharedPreferenceValue.role, role);
-        if (user['name'] != null) {
-          await SharePrefsHelper.setString('saved_user_name', user['name'].toString());
-        }
-        if (user['phone'] != null) {
-          await SharePrefsHelper.setString('saved_user_phone', user['phone'].toString());
-        }
+        await AuthService.saveUserSession(
+          token: token,
+          role: role,
+          email: email,
+          id: id,
+          name: name,
+          phone: phone,
+        );
 
         Fluttertoast.showToast(
           msg: 'Signed in successfully as $role!',
@@ -129,19 +127,18 @@ class SignInController extends GetxController {
       final response = await ApiClient.postData(ApiConstant.signUp, payload);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        final token = response.body?['token']?.toString() ?? '';
-        if (token.isNotEmpty) {
-          await SharePrefsHelper.setString(AppConstants.bearerToken, token);
-          await SharePrefsHelper.setString(SharedPreferenceValue.token, token);
-        }
-        await SharePrefsHelper.setString(SharedPreferenceValue.role, selectedRole.value);
-        await SharePrefsHelper.setString(SharedPreferenceValue.email, email);
-        if (name.isNotEmpty) {
-          await SharePrefsHelper.setString('saved_user_name', name);
-        }
-        if (phone.isNotEmpty) {
-          await SharePrefsHelper.setString('saved_user_phone', phone);
-        }
+        final token = response.body?['token']?.toString() ?? response.body?['data']?['token']?.toString() ?? '';
+        final user = response.body?['user'] ?? response.body?['data']?['user'] ?? {};
+        final id = user['_id']?.toString() ?? user['id']?.toString() ?? response.body?['data']?['id']?.toString() ?? '';
+
+        await AuthService.saveUserSession(
+          token: token,
+          role: selectedRole.value,
+          email: email,
+          id: id,
+          name: name,
+          phone: phone,
+        );
 
         // Send OTP to user email via backend Gmail SMTP service
         await ApiClient.postData(ApiConstant.sendOtp, {'email': email});
