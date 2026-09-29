@@ -71,10 +71,12 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
   }
 
   Future<void> _updateMapEntities() async {
-    final driverLoc = LatLng(
-      controller.currentLatitude.value,
-      controller.currentLongitude.value,
-    );
+    final lat = controller.currentLatitude.value;
+    final lng = controller.currentLongitude.value;
+    if (lat == 0.0 && lng == 0.0) {
+      return;
+    }
+    final driverLoc = LatLng(lat, lng);
 
     final order = controller.activeOrder.value;
     LatLng customerLoc;
@@ -180,9 +182,12 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
 
   void _centerOnDriver() {
     if (_mapController == null) return;
+    final lat = controller.currentLatitude.value;
+    final lng = controller.currentLongitude.value;
+    if (lat == 0.0 && lng == 0.0) return;
     _mapController!.animateCamera(
       CameraUpdate.newLatLng(
-        LatLng(controller.currentLatitude.value, controller.currentLongitude.value),
+        LatLng(lat, lng),
       ),
     );
   }
@@ -199,10 +204,13 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
               child: Obx(() {
                 final currentLat = controller.currentLatitude.value;
                 final currentLng = controller.currentLongitude.value;
+                final validLoc = (currentLat != 0.0 && currentLng != 0.0)
+                    ? LatLng(currentLat, currentLng)
+                    : const LatLng(23.8103, 90.4125);
 
                 return GoogleMap(
                   initialCameraPosition: CameraPosition(
-                    target: LatLng(currentLat, currentLng),
+                    target: validLoc,
                     zoom: 14.8,
                   ),
                   onMapCreated: (mapCtrl) {

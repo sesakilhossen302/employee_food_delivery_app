@@ -194,24 +194,42 @@ class EmployeeBrowseScreen extends StatelessWidget {
             /// 4. Products Grid
             Expanded(
               child: Obx(() {
+                if (homeController.isLoading.value && homeController.allProducts.isEmpty) {
+                  return const Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.primaryAmber,
+                    ),
+                  );
+                }
+
                 final list = homeController.filteredProducts;
                 if (list.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                  return RefreshIndicator(
+                    onRefresh: () => homeController.fetchHomeData(),
+                    color: AppColors.primaryAmber,
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
                       children: [
-                        Icon(
-                          Icons.inventory_2_outlined,
-                          size: 56.sp,
-                          color: const Color(0xFF9CA3AF),
-                        ),
-                        SizedBox(height: 12.h),
-                        Text(
-                          'No products found in this category',
-                          style: GoogleFonts.inter(
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF6B7280),
+                        SizedBox(height: 100.h),
+                        Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.inventory_2_outlined,
+                                size: 56.sp,
+                                color: const Color(0xFF9CA3AF),
+                              ),
+                              SizedBox(height: 12.h),
+                              Text(
+                                'No products found in this category',
+                                style: GoogleFonts.inter(
+                                  fontSize: 14.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF6B7280),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -219,20 +237,24 @@ class EmployeeBrowseScreen extends StatelessWidget {
                   );
                 }
 
-                return GridView.builder(
-                  physics: const BouncingScrollPhysics(),
-                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 12.w,
-                    mainAxisSpacing: 14.h,
-                    childAspectRatio: 0.58,
+                return RefreshIndicator(
+                  onRefresh: () => homeController.fetchHomeData(),
+                  color: AppColors.primaryAmber,
+                  child: GridView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 12.w,
+                      mainAxisSpacing: 14.h,
+                      childAspectRatio: 0.58,
+                    ),
+                    itemCount: list.length,
+                    itemBuilder: (context, index) {
+                      final product = list[index];
+                      return _buildBrowseProductCard(product, homeController);
+                    },
                   ),
-                  itemCount: list.length,
-                  itemBuilder: (context, index) {
-                    final product = list[index];
-                    return _buildBrowseProductCard(product, homeController);
-                  },
                 );
               }),
             ),

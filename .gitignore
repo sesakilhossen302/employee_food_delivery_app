@@ -11,9 +11,6 @@
 .svn/
 .swiftpm/
 migrate_working_dir/
-.env
-.env.local
-.env.production
 
 # IntelliJ related
 *.iml
@@ -46,3 +43,5 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+config.bat
+node_modules

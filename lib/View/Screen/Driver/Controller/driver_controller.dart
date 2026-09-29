@@ -27,8 +27,9 @@ class DriverController extends GetxController {
   final RxInt completedCount = 0.obs;
 
   /// Live Driver Real Device Coordinates & Movement
-  final RxDouble driverLat = 23.8103.obs;
-  final RxDouble driverLng = 90.4125.obs;
+  /// Live Driver Real Device Coordinates & Movement (Dynamically resolved from device GPS & storage)
+  final RxDouble driverLat = 0.0.obs;
+  final RxDouble driverLng = 0.0.obs;
   final RxDouble driverHeading = 0.0.obs;
   final RxList<LatLng> roadPolylinePoints = <LatLng>[].obs;
 
@@ -42,7 +43,8 @@ class DriverController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    // 1. Acquire real device GPS immediately
+    // 1. Restore last known real GPS coordinates & acquire fresh hardware location
+    _restoreLastKnownLocation();
     updateDriverGpsLocation();
     // 2. Fetch driver stats & orders
     fetchDriverData();
@@ -52,6 +54,23 @@ class DriverController extends GetxController {
     _ordersPollingTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       fetchDriverData(silent: true);
     });
+  }
+
+  Future<void> _restoreLastKnownLocation() async {
+    try {
+      final savedLat = await SharePrefsHelper.getString('driver_last_lat');
+      final savedLng = await SharePrefsHelper.getString('driver_last_lng');
+      if (savedLat.isNotEmpty && savedLng.isNotEmpty) {
+        final lat = double.tryParse(savedLat);
+        final lng = double.tryParse(savedLng);
+        if (lat != null && lng != null && lat != 0.0 && lng != 0.0) {
+          driverLat.value = lat;
+          driverLng.value = lng;
+        }
+      }
+    } catch (e) {
+      debugPrint('Restore last location note: $e');
+    }
   }
 
   /// Request Location Permission & Acquire Real GPS Position
@@ -73,6 +92,15 @@ class DriverController extends GetxController {
       }
 
       if (permission == LocationPermission.whileInUse || permission == LocationPermission.always) {
+        // Step 1: Immediately read cached device hardware position (0ms delay)
+        Position? lastPos = await Geolocator.getLastKnownPosition();
+        if (lastPos != null) {
+          driverLat.value = lastPos.latitude;
+          driverLng.value = lastPos.longitude;
+          driverHeading.value = lastPos.heading;
+        }
+
+        // Step 2: Acquire live satellite GPS position
         Position position = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(
             accuracy: LocationAccuracy.high,
@@ -82,10 +110,37 @@ class DriverController extends GetxController {
         driverLat.value = position.latitude;
         driverLng.value = position.longitude;
         driverHeading.value = position.heading;
+
+        await SharePrefsHelper.setString('driver_last_lat', position.latitude.toString());
+        await SharePrefsHelper.setString('driver_last_lng', position.longitude.toString());
         debugPrint('📍 Driver Real GPS acquired: ${position.latitude}, ${position.longitude}');
+
+        // Step 3: Listen continuously to live GPS movement stream (never static)
+        _startContinuousDeviceGps();
       }
     } catch (e) {
       debugPrint('Real GPS fetch error: $e');
+    }
+  }
+
+  void _startContinuousDeviceGps() {
+    _positionStreamSub?.cancel();
+    try {
+      _positionStreamSub = Geolocator.getPositionStream(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          distanceFilter: 2, // Live update every 2 meters of movement
+        ),
+      ).listen((Position pos) {
+        driverLat.value = pos.latitude;
+        driverLng.value = pos.longitude;
+        driverHeading.value = pos.heading;
+        if (activeOrder.value != null) {
+          _broadcastRealTimeGps(pos.latitude, pos.longitude, pos.heading, pos.speed);
+        }
+      });
+    } catch (e) {
+      debugPrint('Continuous GPS stream note: $e');
     }
   }
 

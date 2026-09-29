@@ -37,14 +37,20 @@ class EmployeeHomeController extends GetxController {
     selectedCategoryIndex.value = index;
     if (index >= 0 && index < categories.length) {
       selectedCategory.value = categories[index].name;
+    } else {
+      selectedCategory.value = 'All';
     }
   }
 
   void selectCategoryByName(String categoryName) {
     selectedCategory.value = categoryName;
-    final index = categories.indexWhere((c) => c.name.toLowerCase() == categoryName.toLowerCase());
-    if (index != -1) {
-      selectedCategoryIndex.value = index;
+    if (categoryName.trim().toLowerCase() == 'all') {
+      selectedCategoryIndex.value = -1;
+    } else {
+      final index = categories.indexWhere((c) => c.name.trim().toLowerCase() == categoryName.trim().toLowerCase());
+      if (index != -1) {
+        selectedCategoryIndex.value = index;
+      }
     }
   }
 
@@ -110,13 +116,21 @@ class EmployeeHomeController extends GetxController {
   }
 
   List<ProductModel> get filteredProducts {
+    final sel = selectedCategory.value.trim().toLowerCase();
+    final isAll = sel.isEmpty || sel == 'all' || sel == 'all categories';
+
     return allProducts.where((p) {
-      final matchesCategory = p.category.toLowerCase() == selectedCategory.value.toLowerCase();
+      final pCat = p.category.trim().toLowerCase();
+      final matchesCategory = isAll || pCat == sel || pCat.contains(sel) || sel.contains(pCat);
+
       if (searchQuery.value.trim().isEmpty) {
         return matchesCategory;
       }
-      final matchesSearch = p.name.toLowerCase().contains(searchQuery.value.toLowerCase()) ||
-          p.description.toLowerCase().contains(searchQuery.value.toLowerCase());
+      final q = searchQuery.value.trim().toLowerCase();
+      final matchesSearch = p.name.toLowerCase().contains(q) ||
+          p.description.toLowerCase().contains(q) ||
+          p.category.toLowerCase().contains(q);
+
       return matchesCategory && matchesSearch;
     }).toList();
   }
@@ -173,9 +187,9 @@ class EmployeeHomeController extends GetxController {
       if (catRes.statusCode == 200 && catRes.body != null && catRes.body['data'] is List) {
         final List list = catRes.body['data'];
         categories.assignAll(list.map((c) => CategoryModel.fromJson(c)).toList());
-        if (categories.isNotEmpty && selectedCategory.value.isEmpty) {
-          selectedCategory.value = categories[0].name;
-          selectedCategoryIndex.value = 0;
+        if (selectedCategory.value.isEmpty) {
+          selectedCategory.value = 'All';
+          selectedCategoryIndex.value = -1;
         }
       }
 
